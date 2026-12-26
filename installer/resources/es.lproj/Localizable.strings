@@ -1,0 +1,2 @@
+"MACFUSE_TITLE" = "macFUSE detectado";
+"MACFUSE_BODY" = "macFUSE está instalado actualmente. Desinstálelo primero (Ajustes del Sistema > macFUSE > Eliminar) y vuelva a ejecutar este instalador.\n\nDespués de eliminar macFUSE puede reactivar SIP:\n\nGUI: Modo recuperación > Utilidades > Utilidad de seguridad de arranque > Seguridad máxima\nTerminal: Modo recuperación > Utilidades > Terminal > csrutil enable";
