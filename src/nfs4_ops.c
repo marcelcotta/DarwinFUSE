@@ -854,6 +854,25 @@ static uint32_t handle_getattr(const darwinfuse_config_t *config,
     return NFS4_OK;
 }
 
+/*
+ * Run one attribute-setting callback, failing the whole SETATTR if it errors.
+ *
+ * Silently skipping a failed attribute is not an option: the reply would omit
+ * it from attrsset while still returning NFS4_OK, which tells the client the
+ * change was applied when the filesystem refused it (a denied chmod looking
+ * like a successful one, for instance).
+ */
+#define SETATTR_TRY(call)                                                    \
+    do {                                                                     \
+        int rc_ = (call);                                                    \
+        if (rc_ != 0) {                                                      \
+            uint32_t err_ = errno_to_nfs4(rc_);                              \
+            xdr_encode_uint32(rep, 0);  /* empty attrsset, see below */      \
+            free(path);                                                      \
+            return err_;                                                     \
+        }                                                                    \
+    } while (0)
+
 static uint32_t handle_setattr(const darwinfuse_config_t *config,
                                 nfs4_conn_state_t *conn,
                                 nfs4_request_ctx_t *ctx,
@@ -998,14 +1017,19 @@ static uint32_t handle_setattr(const darwinfuse_config_t *config,
         if (rc != 0)
             rc = config->ops->setattr_x(path, &sa);
 
-        if (rc == 0) {
-            if (has_size)  attrsset[0] |= (1u << FATTR4_SIZE);
-            if (has_mode)  attrsset[1] |= (1u << (FATTR4_MODE - 32));
-            if (has_uid)   attrsset[1] |= (1u << (FATTR4_OWNER - 32));
-            if (has_gid)   attrsset[1] |= (1u << (FATTR4_OWNER_GROUP - 32));
-            if (has_atime) attrsset[1] |= (1u << (FATTR4_TIME_ACCESS_SET - 32));
-            if (has_mtime) attrsset[1] |= (1u << (FATTR4_TIME_MODIFY_SET - 32));
+        if (rc != 0) {
+            uint32_t err = errno_to_nfs4(rc);
+            xdr_encode_uint32(rep, 0);  /* empty attrsset */
+            free(path);
+            return err;
         }
+
+        if (has_size)  attrsset[0] |= (1u << FATTR4_SIZE);
+        if (has_mode)  attrsset[1] |= (1u << (FATTR4_MODE - 32));
+        if (has_uid)   attrsset[1] |= (1u << (FATTR4_OWNER - 32));
+        if (has_gid)   attrsset[1] |= (1u << (FATTR4_OWNER_GROUP - 32));
+        if (has_atime) attrsset[1] |= (1u << (FATTR4_TIME_ACCESS_SET - 32));
+        if (has_mtime) attrsset[1] |= (1u << (FATTR4_TIME_MODIFY_SET - 32));
         goto setattr_reply;
     }
 #endif /* __APPLE__ */
@@ -1013,7 +1037,8 @@ static uint32_t handle_setattr(const darwinfuse_config_t *config,
     /* Standard path: apply attributes via individual FUSE callbacks */
 
     if (has_size) {
-        int rc = -1;
+        int rc = 0;
+        int attempted = 0;  /* whether any callback could change the size */
         /* Try ftruncate if the file is open */
         if (config->ops->ftruncate) {
             dfuse_ino_t ino = fh_get_ino(ctx->current_fh, ctx->current_fh_len);
@@ -1036,37 +1061,48 @@ static uint32_t handle_setattr(const darwinfuse_config_t *config,
                 fi.fh = local_fh;
                 fi.flags = local_flags;
                 rc = config->ops->ftruncate(path, (off_t)set_size, &fi);
+                attempted = 1;
             }
         }
         /* Fallback to truncate */
         if (rc != 0 && config->ops->truncate) {
             rc = config->ops->truncate(path, (off_t)set_size);
+            attempted = 1;
         }
-        if (rc == 0) attrsset[0] |= (1u << FATTR4_SIZE);
+        /*
+         * Only a callback that actually ran and failed is an error. With no
+         * truncate/ftruncate callback there is nothing to attempt, and that is
+         * left to succeed as before rather than inventing a failure.
+         */
+        if (attempted && rc != 0) {
+            uint32_t err = errno_to_nfs4(rc);
+            xdr_encode_uint32(rep, 0);  /* empty attrsset */
+            free(path);
+            return err;
+        }
+        if (attempted && rc == 0) attrsset[0] |= (1u << FATTR4_SIZE);
     }
 
     if (has_mode && config->ops->chmod) {
-        int rc = config->ops->chmod(path, (mode_t)set_mode);
-        if (rc == 0) attrsset[1] |= (1u << (FATTR4_MODE - 32));
+        SETATTR_TRY(config->ops->chmod(path, (mode_t)set_mode));
+        attrsset[1] |= (1u << (FATTR4_MODE - 32));
     }
 
     if (has_uid && config->ops->chown) {
-        int rc = config->ops->chown(path, set_uid, (gid_t)-1);
-        if (rc == 0) attrsset[1] |= (1u << (FATTR4_OWNER - 32));
+        SETATTR_TRY(config->ops->chown(path, set_uid, (gid_t)-1));
+        attrsset[1] |= (1u << (FATTR4_OWNER - 32));
     }
 
     if (has_gid && config->ops->chown) {
-        int rc = config->ops->chown(path, (uid_t)-1, set_gid);
-        if (rc == 0) attrsset[1] |= (1u << (FATTR4_OWNER_GROUP - 32));
+        SETATTR_TRY(config->ops->chown(path, (uid_t)-1, set_gid));
+        attrsset[1] |= (1u << (FATTR4_OWNER_GROUP - 32));
     }
 
     if ((has_atime || has_mtime) && config->ops->utimens) {
         struct timespec tv[2] = {set_atime, set_mtime};
-        int rc = config->ops->utimens(path, tv);
-        if (rc == 0) {
-            if (has_atime) attrsset[1] |= (1u << (FATTR4_TIME_ACCESS_SET - 32));
-            if (has_mtime) attrsset[1] |= (1u << (FATTR4_TIME_MODIFY_SET - 32));
-        }
+        SETATTR_TRY(config->ops->utimens(path, tv));
+        if (has_atime) attrsset[1] |= (1u << (FATTR4_TIME_ACCESS_SET - 32));
+        if (has_mtime) attrsset[1] |= (1u << (FATTR4_TIME_MODIFY_SET - 32));
     } else if ((has_atime || has_mtime) && config->ops->utime) {
         /*
          * A filesystem with only the old utime() callback (sshfs 2.x): fill in
@@ -1082,11 +1118,9 @@ static uint32_t handle_setattr(const darwinfuse_config_t *config,
         ub.actime  = has_atime ? set_atime.tv_sec : cur.st_atime;
         ub.modtime = has_mtime ? set_mtime.tv_sec : cur.st_mtime;
 
-        int rc = config->ops->utime(path, &ub);
-        if (rc == 0) {
-            if (has_atime) attrsset[1] |= (1u << (FATTR4_TIME_ACCESS_SET - 32));
-            if (has_mtime) attrsset[1] |= (1u << (FATTR4_TIME_MODIFY_SET - 32));
-        }
+        SETATTR_TRY(config->ops->utime(path, &ub));
+        if (has_atime) attrsset[1] |= (1u << (FATTR4_TIME_ACCESS_SET - 32));
+        if (has_mtime) attrsset[1] |= (1u << (FATTR4_TIME_MODIFY_SET - 32));
     }
 
 #ifdef __APPLE__
