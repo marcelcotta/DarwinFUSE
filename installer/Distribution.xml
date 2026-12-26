@@ -24,7 +24,7 @@ function installcheck() {
         return true;
     }
 
-    var lang = system.language.substr(0, 2);
+    var lang = (system.language || system.defaults.AppleLanguages[0]).substr(0, 2).toLowerCase();
 
     var titles = {
         'en': 'macFUSE Detected',
