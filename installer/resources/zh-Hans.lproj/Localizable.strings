@@ -1,0 +1,2 @@
+"MACFUSE_TITLE" = "检测到macFUSE";
+"MACFUSE_BODY" = "当前已安装macFUSE。请先卸载macFUSE（系统设置 > macFUSE > 移除），然后重新运行此安装器。\n\n卸载macFUSE后，您可以重新启用SIP：\n\nGUI：恢复模式 > 实用工具 > 启动安全性实用工具 > 完全安全性\n终端：恢复模式 > 实用工具 > 终端 > csrutil enable";
