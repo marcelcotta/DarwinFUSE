@@ -18,7 +18,7 @@ ln -sf libfuse.2.dylib "$PREFIX/lib/libdarwinfuse.dylib"
 printf '#include "fuse/fuse.h"\n' > "$PREFIX/include/fuse.h"
 
 # Ensure reasonable permissions
-chmod -R a+rX "$PREFIX/include/fuse" "$PREFIX/include/darwinfuse" 2>/dev/null || true
+chmod -R a+rX "$PREFIX/include/fuse" 2>/dev/null || true
 chmod a+rx "$PREFIX/lib" "$PREFIX/include" 2>/dev/null || true
 
 # Receipt

@@ -61,7 +61,6 @@ echo "Creating staging directory..."
 PREFIX="$STAGE_DIR/usr/local"
 mkdir -p "$PREFIX/lib/pkgconfig"
 mkdir -p "$PREFIX/include/fuse"
-mkdir -p "$PREFIX/include/darwinfuse"
 mkdir -p "$PREFIX/share/darwinfuse"
 
 # Static library
@@ -79,11 +78,6 @@ cp "$PROJECT_DIR/include/fuse_common.h" "$PREFIX/include/fuse/fuse_common.h"
 cp "$PROJECT_DIR/include/fuse_lowlevel.h" "$PREFIX/include/fuse/fuse_lowlevel.h"
 cp "$PROJECT_DIR/include/fuse_darwin.h"   "$PREFIX/include/fuse/fuse_darwin.h"
 chmod 644 "$PREFIX/include/fuse/"*
-
-# Headers — darwinfuse/ namespace
-cp "$PROJECT_DIR/include/fuse.h"     "$PREFIX/include/darwinfuse/fuse.h"
-cp "$PROJECT_DIR/include/fuse_opt.h" "$PREFIX/include/darwinfuse/fuse_opt.h"
-chmod 644 "$PREFIX/include/darwinfuse/"*
 
 # pkg-config — fuse.pc (macFUSE compatible)
 sed -e 's|@PREFIX@|/usr/local|' -e "s|@VERSION@|$VERSION|" \
