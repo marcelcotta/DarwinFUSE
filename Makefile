@@ -138,8 +138,7 @@ examples/hello: examples/hello.c $(STATIC_LIB)
 
 install: $(STATIC_LIB) $(DYLIB)
 	@echo "Installing DarwinFUSE to $(PREFIX)..."
-	install -d $(PREFIX)/lib $(PREFIX)/lib/pkgconfig \
-	           $(PREFIX)/include/fuse $(PREFIX)/include/darwinfuse
+	install -d $(PREFIX)/lib $(PREFIX)/lib/pkgconfig $(PREFIX)/include/fuse
 	# Static library
 	install -m 644 $(STATIC_LIB) $(PREFIX)/lib/
 	# Dynamic library — installed as libfuse.2.dylib for macFUSE compat
@@ -153,9 +152,6 @@ install: $(STATIC_LIB) $(DYLIB)
 	install -m 644 include/fuse_common.h $(PREFIX)/include/fuse/fuse_common.h
 	install -m 644 include/fuse_lowlevel.h $(PREFIX)/include/fuse/fuse_lowlevel.h
 	install -m 644 include/fuse_darwin.h $(PREFIX)/include/fuse/fuse_darwin.h
-	# Headers — darwinfuse/ namespace
-	install -m 644 include/fuse.h $(PREFIX)/include/darwinfuse/fuse.h
-	install -m 644 include/fuse_opt.h $(PREFIX)/include/darwinfuse/fuse_opt.h
 	# Top-level fuse.h wrapper (macFUSE compatible)
 	printf '%s\n' '#include "fuse/fuse.h"' > $(PREFIX)/include/fuse.h
 	# pkg-config — darwinfuse.pc
@@ -173,7 +169,7 @@ uninstall:
 	rm -f  $(PREFIX)/lib/libfuse.dylib
 	rm -f  $(PREFIX)/lib/libdarwinfuse.2.dylib
 	rm -f  $(PREFIX)/lib/libdarwinfuse.dylib
-	rm -rf $(PREFIX)/include/darwinfuse
+	rm -rf $(PREFIX)/include/darwinfuse   # installed by earlier versions; nothing reads it
 	rm -rf $(PREFIX)/include/fuse
 	rm -f  $(PREFIX)/include/fuse.h
 	rm -f  $(PREFIX)/lib/pkgconfig/darwinfuse.pc

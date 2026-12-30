@@ -112,7 +112,6 @@ from the original headers, run on this library). Filesystems that still use the 
 | `/usr/local/lib/libfuse.dylib` | Symlink |
 | `/usr/local/lib/libdarwinfuse.a` | Static library |
 | `/usr/local/include/fuse/` | macFUSE-compatible headers |
-| `/usr/local/include/darwinfuse/` | DarwinFUSE headers |
 | `/usr/local/lib/pkgconfig/fuse.pc` | macFUSE-compatible pkg-config |
 | `/Applications/DarwinFUSE/` | Uninstaller app |
 

@@ -128,8 +128,7 @@ fi
 info "Installing DarwinFUSE to $PREFIX..."
 
 # Create directories
-install -d "$PREFIX/lib" "$PREFIX/lib/pkgconfig" \
-           "$PREFIX/include/fuse" "$PREFIX/include/darwinfuse"
+install -d "$PREFIX/lib" "$PREFIX/lib/pkgconfig" "$PREFIX/include/fuse"
 
 # Static library
 info "  Installing static library..."
@@ -149,10 +148,6 @@ install -m 644 "$PROJECT_DIR/include/fuse_opt.h"    "$PREFIX/include/fuse/fuse_o
 install -m 644 "$PROJECT_DIR/include/fuse_common.h" "$PREFIX/include/fuse/fuse_common.h"
 install -m 644 "$PROJECT_DIR/include/fuse_lowlevel.h" "$PREFIX/include/fuse/fuse_lowlevel.h"
 install -m 644 "$PROJECT_DIR/include/fuse_darwin.h"   "$PREFIX/include/fuse/fuse_darwin.h"
-
-# Headers — darwinfuse/ namespace
-install -m 644 "$PROJECT_DIR/include/fuse.h"     "$PREFIX/include/darwinfuse/fuse.h"
-install -m 644 "$PROJECT_DIR/include/fuse_opt.h" "$PREFIX/include/darwinfuse/fuse_opt.h"
 
 # Top-level fuse.h wrapper
 printf '#include "fuse/fuse.h"\n' > "$PREFIX/include/fuse.h"
@@ -186,7 +181,6 @@ echo "    $PREFIX/lib/libfuse.2.dylib         (dynamic library)"
 echo "    $PREFIX/lib/libfuse.dylib           (symlink)"
 echo "    $PREFIX/lib/libdarwinfuse.a         (static library)"
 echo "    $PREFIX/include/fuse/               (macFUSE-compatible headers)"
-echo "    $PREFIX/include/darwinfuse/         (DarwinFUSE headers)"
 echo "    $PREFIX/lib/pkgconfig/fuse.pc       (macFUSE-compatible pkg-config)"
 echo "    $PREFIX/lib/pkgconfig/darwinfuse.pc (DarwinFUSE pkg-config)"
 echo ""
